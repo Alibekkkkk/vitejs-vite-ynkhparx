@@ -217,3 +217,21 @@ test('the read-only review of an earlier training question has no inputs and mar
   assert.match(markup, /Show explanation/);
   assert.doesNotMatch(markup, /Beta is right\./);
 });
+
+test('the full mock exam intro lists the sections in order and blocks Listening without a recording', async () => {
+  const { default: FullMockExam } = await load('/src/FullMockExam.tsx');
+  const mockTest = {
+    id: 'mock1',
+    title: 'IELTS Full Mock',
+    questions: [{ id: 'l1', section: 'listening' }, { id: 'r1', section: 'reading' }, { id: 'w1', section: 'writing' }],
+    sections: { fullMock: { enabled: true, listeningAudioUrl: '' } },
+  };
+  globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  const html = renderToStaticMarkup(createElement(FullMockExam, { test: mockTest, userId: 'u1', onComplete: async () => {}, renderSection: () => null }));
+  assert.ok(html.indexOf('1. Listening') < html.indexOf('2. Reading') && html.indexOf('2. Reading') < html.indexOf('3. Writing'));
+  assert.match(html, /recording has not been added yet/);
+  assert.match(html, /disabled/);
+  const withAudio = renderToStaticMarkup(createElement(FullMockExam, { test: { ...mockTest, sections: { fullMock: { enabled: true, listeningAudioUrl: 'https://example.com/a.mp3', listeningAudioVerified: true } } }, userId: 'u1', onComplete: async () => {}, renderSection: () => null }));
+  assert.doesNotMatch(withAudio, /recording has not been added yet/);
+  assert.match(withAudio, /Start Listening/);
+});

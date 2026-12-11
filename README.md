@@ -111,3 +111,7 @@ npm run test:features
 npm run test:rules      # Firestore rules against the emulator (needs Java 11+; not part of CI)
 npm run validate:banks
 ```
+
+## IELTS full mock exam (one card)
+
+A bank whose `sections.fullMock.enabled` is `true` runs as one sitting: Listening, then Reading, then Writing, each with its own timer (`fullMock.durations`, in seconds) and a short skippable pause between sections (`fullMock.breakSeconds`, default 120). The whole Listening test is one recording (`fullMock.listeningAudioUrl`, tick `listeningAudioVerified` after playing it through). It plays once with no pause or seek, rejoins at the right second after a reload, and the Listening section closes `listeningReviewSeconds` (default 120) after it ends. Answers from all sections are submitted together. Official British Council and IDP sittings have no scheduled break between these three papers, so the pause is a practice convenience. `sample-data/ielts-academic-full-mock-alim01.json` is an original Academic mock for group alim01.

@@ -45,6 +45,8 @@ import { StudentAssessmentCard, TeacherAssessmentCard } from './AssessmentCards'
 import { createReviewRows, gradeAttempt, needsAutoGrading, resolveReviewData, summarizeReviews } from './grading';
 import { ResultReview } from './ResultReview';
 import { TrainingFeedback, TrainingReviewPanel } from './TrainingFeedback';
+import FullMockExam from './FullMockExam';
+import { getMockListeningAudio, isFullMock, totalMockSeconds } from './ieltsFullMock';
 import { getExamFamily, groupTestsForDashboard, SECTION_OPTIONS } from './examSections';
 import { bucketProblemMessage, createStallWatchdog, describeUploadFailure, probeStorageBucket } from './figureUpload';
 import { ExamNotices, QuestionNavigator, useFlaggedQuestions, useLeaveWarning, useOnlineStatus } from './ExamSafetyNets';
@@ -1168,6 +1170,10 @@ const TeacherDashboard = ({ user, tests, resources, resourceError, onSaveResourc
     }));
   };
 
+  const updateFullMock = (patch) => {
+    setNewTest(prev => ({ ...prev, sections: { ...prev.sections, fullMock: { ...prev.sections?.fullMock, ...patch } } }));
+  };
+
   const updateListeningPart = (sectionNumber, field, value) => {
     setNewTest(prev => {
       const listening = prev.sections?.listening || {};
@@ -1551,12 +1557,15 @@ const TeacherDashboard = ({ user, tests, resources, resourceError, onSaveResourc
       const savedTitles: string[] = [];
       for (const { draft } of prepared) {
         const assignedGroups = getAssessmentGroupCodes(draft);
+        // A full mock exam without its verified Listening recording stays a draft until the teacher adds the audio.
+        const mockAudio = getMockListeningAudio(draft);
+        const waitingForAudio = isFullMock(draft) && draft.questions.some((question: any) => question.section === 'listening') && (!mockAudio.url || !mockAudio.verified);
         const testToSave: any = {
           ...draft,
           ...toGroupFields(assignedGroups),
-          status: assignedGroups.length ? 'published' : 'draft',
-          published: assignedGroups.length > 0,
-          durationSeconds: isPerQuestionTimerEnabled(draft) ? totalQuestionSeconds(draft, draft.questions) : Number(draft.durationSeconds || draft.durationMinutes * 60 || 1800),
+          status: assignedGroups.length && !waitingForAudio ? 'published' : 'draft',
+          published: assignedGroups.length > 0 && !waitingForAudio,
+          durationSeconds: isFullMock(draft) ? totalMockSeconds(draft) : isPerQuestionTimerEnabled(draft) ? totalQuestionSeconds(draft, draft.questions) : Number(draft.durationSeconds || draft.durationMinutes * 60 || 1800),
           authorId: user.uid,
           authorName: user.name,
           createdAt: new Date().toISOString(),
@@ -1677,7 +1686,16 @@ const TeacherDashboard = ({ user, tests, resources, resourceError, onSaveResourc
       };
       delete testToSave.durationMinutes;
 
-      if (assignedGroups.length && testToSave.type === 'IELTS') {
+      if (testToSave.type === 'IELTS' && isFullMock(testToSave)) testToSave.durationSeconds = totalMockSeconds(testToSave);
+
+      if (assignedGroups.length && testToSave.type === 'IELTS' && isFullMock(testToSave)) {
+        const recording = getMockListeningAudio(testToSave);
+        if (testToSave.questions.some((question: any) => question.section === 'listening') && (!recording.url || !recording.verified)) {
+          setIsSubmitting(false);
+          await showAlertDialog('Publishing blocked', 'This full mock exam needs its Listening recording first. In the "Full mock exam" box, paste the direct link to the whole Listening recording, play it through, and tick the verified box. You can still save it as a draft.');
+          return;
+        }
+      } else if (assignedGroups.length && testToSave.type === 'IELTS') {
         const listeningQuestions = testToSave.questions.filter((question: any) => question.section === 'listening');
         const sectionsMissingAudio = [...new Set<number>(listeningQuestions.map((question: any) => Number(question.listeningSectionNumber || 1)))].filter(sectionNumber => !getListeningAudioUrl(testToSave, sectionNumber));
         if (sectionsMissingAudio.length) {
@@ -2192,6 +2210,20 @@ const TeacherDashboard = ({ user, tests, resources, resourceError, onSaveResourc
                   {newTest.type === 'IELTS' && activeQuestionSection !== 'general' && (
                     <div className="mb-5 p-4 rounded-lg border border-purple-200 dark:border-purple-800 bg-purple-50/70 dark:bg-purple-900/20 space-y-3">
                       <h4 className="font-semibold text-slate-800 dark:text-white">{activeQuestionSection[0].toUpperCase() + activeQuestionSection.slice(1)} section material</h4>
+                      {newTest.sections?.fullMock?.enabled && (
+                        <div className="space-y-3 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
+                          <h3 className="font-semibold text-slate-800 dark:text-white">Full mock exam: Listening recording</h3>
+                          <p className="text-sm text-slate-600 dark:text-slate-300">Students take Listening, then Reading, then Writing in one sitting, with a short pause between sections. The whole Listening test is one recording that plays once.</p>
+                          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Listening recording URL (the whole test)
+                            <input type="url" value={newTest.sections?.fullMock?.listeningAudioUrl || ''} onChange={event => updateFullMock({ listeningAudioUrl: event.target.value })} placeholder="Paste a direct link to a browser-playable audio file (mp3)" className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 text-slate-800 outline-none focus:ring-2 focus:ring-purple-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white" />
+                          </label>
+                          <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300"><input type="checkbox" checked={newTest.sections?.fullMock?.listeningAudioVerified === true} onChange={event => updateFullMock({ listeningAudioVerified: event.target.checked })} /><span>I played the whole recording through and verified it matches the Listening questions.</span></label>
+                          {newTest.sections?.fullMock?.listeningAudioUrl && <audio controls preload="none" src={newTest.sections.fullMock.listeningAudioUrl} className="w-full" />}
+                          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Pause between sections (minutes)
+                            <input type="number" min="0" max="30" value={Math.round(Number(newTest.sections?.fullMock?.breakSeconds ?? 120) / 60)} onChange={event => updateFullMock({ breakSeconds: Math.max(0, Math.min(30, Number(event.target.value) || 0)) * 60 })} className="mt-1 w-28 rounded-lg border border-slate-300 bg-white p-2 dark:border-slate-600 dark:bg-slate-700" />
+                          </label>
+                        </div>
+                      )}
                       {activeQuestionSection === 'listening' && (
                         <div className="space-y-3">
                           <div className="flex flex-wrap gap-2" aria-label="Listening section number">
@@ -3235,7 +3267,7 @@ const TrainingProgressGate = ({ test, userId, children }: { test: any; userId: s
   return <>{state.problem && <p className="mx-auto mb-3 max-w-4xl rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="alert">{state.problem}</p>}{children(state.resume)}</>;
 };
 
-const ExamInterface = ({ test, onComplete, onAbort, onPause, resume, userId, writingResources, writingResourcesError, isDark, onToggleTheme }: any) => {
+const ExamInterface = ({ test, onComplete, onAbort, onPause, resume, userId, writingResources, writingResourcesError, isDark, onToggleTheme, sectionDeadlineMs, topSlot }: any) => {
   const questions = Array.isArray(test?.questions) ? test.questions : [];
   const attemptStorageKey = `examAttempt:${userId}:${test?.id}`;
   const [initialAttempt] = useState(() => {
@@ -3312,6 +3344,9 @@ const ExamInterface = ({ test, onComplete, onAbort, onPause, resume, userId, wri
   const submissionStarted = React.useRef(false);
   const deadlineMs = React.useRef(startedAtMs + (hasTimeLimit ? durationSeconds * 1000 : 0));
   const submitAttemptRef = React.useRef<(autoSubmitted?: boolean, queuedSubmission?: any) => Promise<void>>(async () => {});
+  // A full mock exam section follows its own wall-clock deadline (the Listening section ends early once the recording has finished).
+  const sectionDeadlineRef = React.useRef<number | undefined>(sectionDeadlineMs);
+  sectionDeadlineRef.current = sectionDeadlineMs;
   const onAbortRef = useRef(onAbort);
   onAbortRef.current = onAbort;
   const currentQuestion = questions[currentIndex] || null;
@@ -3500,6 +3535,7 @@ const ExamInterface = ({ test, onComplete, onAbort, onPause, resume, userId, wri
   useEffect(() => {
     if (!hasTimeLimit) return undefined;
     const updateTimer = () => {
+      if (typeof sectionDeadlineRef.current === 'number') deadlineMs.current = sectionDeadlineRef.current;
       const remaining = Math.max(0, Math.ceil((deadlineMs.current - Date.now()) / 1000));
       setSecondsRemaining(remaining);
       if (remaining === 0) {
@@ -3727,6 +3763,7 @@ const ExamInterface = ({ test, onComplete, onAbort, onPause, resume, userId, wri
         <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">{saveState === 'saved' ? 'Progress saved. ' : saveState === 'error' ? 'Progress could not be saved to your account yet. ' : ''}You can press Save and exit at any time and continue later from this question. Timed training: each question has its own countdown. Make your choice, then press Check answer (it stays disabled until you have answered) or wait for the timer. The correct answer is then shown and you choose when to go to the next question. You can look back at earlier questions with the Previous button, but you cannot change their answers.</p>
       )}
       <ExamNotices online={online} secondsRemaining={perQuestionTimer ? null : timeExpired ? 0 : secondsRemaining} />
+      {topSlot}
 
       {reviewing && reviewQuestion && (
         <TrainingReviewPanel
@@ -5522,7 +5559,16 @@ export default function App() {
           <ResultReview record={reviewTarget.record} test={reviewTarget.test} backLabel="Back to dashboard" onBack={() => { setReviewTarget(null); setCurrentView(reviewTarget.returnTo); }} />
         </main>
       )}
-      {currentView === 'exam' && activeTest && user && (isPerQuestionTimerEnabled(activeTest)
+      {currentView === 'exam' && activeTest && user && isFullMock(activeTest) && (
+        <FullMockExam
+          key={`${user.uid}:${activeTest.id}`}
+          test={activeTest}
+          userId={user.uid}
+          onComplete={completeTest}
+          renderSection={(subTest, extras) => <ExamInterface key={subTest.id} test={subTest} userId={user.uid} writingResources={writingResources} writingResourcesError={writingResourcesError} isDark={isDark} onToggleTheme={() => setIsDark(previous => !previous)} onComplete={extras.onComplete} onAbort={abortActiveExam} sectionDeadlineMs={extras.sectionDeadlineMs} topSlot={extras.topSlot} />}
+        />
+      )}
+      {currentView === 'exam' && activeTest && user && !isFullMock(activeTest) && (isPerQuestionTimerEnabled(activeTest)
         ? <TrainingProgressGate key={`${user.uid}:${activeTest.id}`} test={activeTest} userId={user.uid}>{resume => <ExamInterface test={activeTest} userId={user.uid} resume={resume} writingResources={writingResources} writingResourcesError={writingResourcesError} isDark={isDark} onToggleTheme={() => setIsDark(previous => !previous)} onComplete={completeTest} onAbort={abortActiveExam} onPause={pauseActiveExam} />}</TrainingProgressGate>
         : <ExamInterface key={`${user.uid}:${activeTest.id}`} test={activeTest} userId={user.uid} writingResources={writingResources} writingResourcesError={writingResourcesError} isDark={isDark} onToggleTheme={() => setIsDark(previous => !previous)} onComplete={completeTest} onAbort={abortActiveExam} />)}
 
