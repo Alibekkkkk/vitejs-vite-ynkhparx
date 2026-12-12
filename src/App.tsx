@@ -3112,7 +3112,7 @@ const ReadingPracticeWorkspace = ({ test, userId, questions, answers, setCurrent
         left={<div className="space-y-3">
           <div className="sticky top-0 z-10 rounded-lg border bg-white p-3 dark:border-slate-600 dark:bg-slate-800">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <h3 className="reading-passage-title min-w-0 flex-1 font-bold text-slate-800 dark:text-white"><FormattedQuestionText text={passage?.title || `Passage ${activePassageNumber}`} minFontSize={30} /></h3>
+              <p className="min-w-0 flex-1 text-sm font-semibold text-slate-700 dark:text-slate-200">Passage {activePassageNumber} of {passageNumbers.length || 1}</p>
               <div className="reading-text-size-control" role="group" aria-label="Passage text size">
                 <span className="reading-text-size-control__label">Text size</span>
                 <button type="button" onClick={() => setReadingTextScale(scale => Math.max(80, scale - 10))} disabled={readingTextScale <= 80} aria-label="Decrease passage text size">A−</button>
@@ -3122,18 +3122,22 @@ const ReadingPracticeWorkspace = ({ test, userId, questions, answers, setCurrent
                 <button type="button" onClick={() => setReadingTextScale(100)} disabled={readingTextScale === 100} aria-label="Reset passage text size">Reset</button>
               </div>
             </div>
-            <p className="text-sm text-slate-600 dark:text-slate-300">Passage {activePassageNumber} of {passageNumbers.length || 1}</p>
             <nav className="mt-2 flex flex-wrap gap-2" aria-label="Passage navigation">
                   {passageNumbers.map(number => <button key={number} type="button" onClick={() => changePassage(number)} aria-current={activePassageNumber === number ? 'page' : undefined} className={`rounded border px-3 py-1.5 font-medium transition-colors ${activePassageNumber === number ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600'}`}>Passage {number}</button>)}
             </nav>
           </div>
           {passageText.trim()
             ? <div ref={passagePaneRef} onScroll={event => { passageScroll.current[String(activePassageNumber)] = event.currentTarget.scrollTop; }} className="reading-workspace__scroll rounded-lg bg-white p-5 dark:bg-slate-800">
+                <header className="mb-5 border-b-2 border-slate-300 pb-4 text-center dark:border-slate-600">
+                  <p className="text-sm font-bold uppercase tracking-widest text-blue-700 dark:text-blue-300">Reading Passage {activePassageNumber}</p>
+                  {test?.type === 'IELTS' && passageQuestions.length > 0 && <p className="mt-1 text-sm italic text-slate-600 dark:text-slate-300">You should spend about 20 minutes on Questions {passageQuestions[0].index + 1}–{passageQuestions[passageQuestions.length - 1].index + 1}, which are based on Reading Passage {activePassageNumber} below.</p>}
+                  <h3 className="reading-passage-title mt-3 font-bold text-slate-900 dark:text-white"><FormattedQuestionText text={passage?.title || `Passage ${activePassageNumber}`} minFontSize={30} /></h3>
+                </header>
                 {(() => {
                   const figure = (test?.sections?.reading?.passages || []).find((item: any) => Number(item.passageNumber) === activePassageNumber);
                   return typeof figure?.imageUrl === 'string' && figure.imageUrl.startsWith('https://') ? (
                     <figure className="mb-4">
-                      <a href={figure.imageUrl} target="_blank" rel="noreferrer" title="Open the picture full size"><img src={figure.imageUrl} alt={figure.imageAlt || 'Passage illustration'} className="mx-auto max-h-96 w-auto max-w-full rounded-lg border border-slate-200 bg-white dark:border-slate-700" /></a>
+                      <a href={figure.imageUrl} target="_blank" rel="noreferrer" title="Open the picture full size"><img src={figure.imageUrl} alt={figure.imageAlt || 'Passage illustration'} className="mx-auto max-h-72 w-auto max-w-full rounded-lg border border-slate-200 bg-white dark:border-slate-700" /></a>
                       {figure.imageCaption && <figcaption className="mt-1 text-center text-xs text-slate-500 dark:text-slate-400">{figure.imageCaption}</figcaption>}
                     </figure>
                   ) : null;

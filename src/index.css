@@ -140,12 +140,11 @@ html.dark #root {
   display: flex;
   width: 100%;
   max-width: none;
-  height: 100vh;
-  height: 100dvh;
-  min-height: 0;
+  min-height: 100vh;
+  height: auto;
   margin: 0;
   flex-direction: column;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 0;
 }
 
@@ -155,9 +154,10 @@ html.dark #root {
 }
 
 .exam-interface--writing .exam-writing-workspace {
-  flex: 1 1 auto;
+  /* Keep the task, the writing box and the strategy notes tall enough to work in; the question list sits below. */
+  flex: 0 0 auto;
+  height: max(560px, calc(100vh - 190px));
   min-height: 0;
-  height: 0;
 }
 
 .exam-interface--writing .exam-writing-workspace > .split-pane__panel {
@@ -588,7 +588,7 @@ html.dark #root {
   text-underline-offset: .18em;
 }
 
-.reading-annotations__text [data-note-ids] {
+.reading-annotations__text [data-note-ids]:not([data-note-ids=""]) {
   cursor: pointer;
   text-decoration: underline dotted #d97706 2px;
   text-underline-offset: .2em;
@@ -645,7 +645,7 @@ html.dark #root {
   background: #7f1d1d;
 }
 
-.reading-annotations__text [data-note-ids]:focus-visible,
+.reading-annotations__text [data-note-ids]:not([data-note-ids=""]):focus-visible,
 .reading-annotations__text [data-mark-ids]:not([data-mark-ids=""]):focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
@@ -790,7 +790,7 @@ html.dark #root {
   .exam-interface--reading .reading-workspace .split-pane__mobile-tabs { flex: 0 0 auto; }
   .reading-sticky-note { max-width: min(90vw, 42rem); }
   .exam-interface--writing {
-    height: 100dvh;
+    height: auto;
     padding: .75rem;
   }
   .exam-interface--writing .exam-writing-workspace .split-pane__panel {
