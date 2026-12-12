@@ -1,4 +1,5 @@
 import { FormattedQuestionText } from './FormattedQuestionText';
+import { splitPromptTables } from './promptTables';
 
 type Props = {
   question: {
@@ -25,7 +26,26 @@ export function hasInlineAnswerSlots(question: Props['question']): boolean {
 
 export function QuestionPrompt({ question, value, onChange = () => {}, disabled = false }: Props) {
   const text = question.text || 'Question prompt';
-  if (!hasInlineAnswerSlots(question)) return <FormattedQuestionText text={text} />;
+  if (!hasInlineAnswerSlots(question)) {
+    const blocks = splitPromptTables(text);
+    if (!blocks.some(block => block.kind === 'table')) return <FormattedQuestionText text={text} />;
+    return <>
+      {blocks.map((block, blockIndex) => block.kind === 'text'
+        ? <span key={blockIndex} className="block"><FormattedQuestionText text={block.text} /></span>
+        : <span key={blockIndex} className="my-4 block overflow-x-auto whitespace-normal">
+          <table className="w-full border-collapse border border-slate-400 text-sm dark:border-slate-500">
+            <thead className="bg-slate-200 dark:bg-slate-600">
+              <tr>{block.header.map((cell, index) => <th key={index} scope="col" className={`border border-slate-400 px-3 py-2 font-semibold dark:border-slate-500 ${index ? 'text-center' : 'text-left'}`}>{cell}</th>)}</tr>
+            </thead>
+            <tbody className="bg-white dark:bg-slate-800">
+              {block.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, index) => index
+                ? <td key={index} className="border border-slate-400 px-3 py-2 text-center tabular-nums dark:border-slate-500">{cell}</td>
+                : <th key={index} scope="row" className="border border-slate-400 px-3 py-2 text-left font-medium dark:border-slate-500">{cell}</th>)}</tr>)}
+            </tbody>
+          </table>
+        </span>)}
+    </>;
+  }
   const answers = value && typeof value === 'object' && !Array.isArray(value)
     ? value as Record<string, unknown>
     : {};

@@ -45,7 +45,7 @@ test('reading practice retains a one-passage pane with independent scroll positi
 test('assigned writing exams show the matching published resource beside the writing response', () => {
   assert.match(app, /writingResources=\{writingResources\} writingResourcesError=\{writingResourcesError\}[\s\S]*?onComplete=\{completeTest\}/);
   assert.match(app, /isWritingQuestion \? <ResizableSplitPane/);
-  assert.match(app, /leftLabel="Writing task and response"[\s\S]*?rightLabel="Vocabulary resource"/);
+  assert.match(app, /leftLabel="Writing task and response"[\s\S]*?rightLabel=\{test\?\.type === 'IELTS' \? 'Writing strategy' : 'Vocabulary resource'\}[\s\S]*?<WritingStrategy taskType=\{writingTaskType\}/);
   assert.match(app, /<WritingResourceTable[\s\S]*?assessmentId=\{test\?\.practiceSourceTestId \|\| test\?\.id\}[\s\S]*?questionId=\{currentQuestion\.id\}/);
   assert.match(app, /Writing task and response[\s\S]*?renderAnswerInput\(\)/);
   assert.match(app, /currentQuestion\.section === 'writing'[\s\S]*?currentQuestion\.questionType === 'writing-task'[\s\S]*?currentQuestion\.writingTaskType/);
@@ -69,7 +69,7 @@ test('teacher question editor offers safe bold, italic, and underline formatting
   assert.match(app, /ariaLabel="Candidate instructions"/);
   assert.match(app, /ariaLabel="Answer explanation"/);
   assert.match(app, /<FormattedQuestionText text=\{currentQuestion\.text \|\| 'Question prompt'\}/);
-  assert.match(app, /<FormattedQuestionText text=\{selectedPrompt\.question\.text\}/);
+  assert.match(app, /<QuestionPrompt question=\{\{ text: selectedPrompt\.question\.text \}\}/);
 });
 
 test('exam theme control is in the header and the floating toggle is hidden during exams', () => {

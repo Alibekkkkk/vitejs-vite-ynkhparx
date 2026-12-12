@@ -56,6 +56,7 @@ import { AnalyticsPanel } from './AnalyticsPanel';
 import { explanationFigureQuestion, PromptFigure } from './PromptFigure';
 import { ResizableSplitPane } from './ResizableSplitPane';
 import { WritingResourceTable } from './WritingResourceTable';
+import { WritingStrategy } from './WritingStrategy';
 import { WritingResourceManager } from './WritingResourceManager';
 import type { WritingResource } from './writingResources';
 import { LEGACY_IMPORT_BATCH_SIZE, mapLegacyResult, parseLegacyResultPath } from './legacyMigration';
@@ -2903,7 +2904,7 @@ const WritingPractice = ({ tests, resources, resourceError, userId, onBack }) =>
                   {prompts.map(prompt => <option key={prompt.id} value={prompt.id}>{formatAssessmentTitle(prompt.test.title)}: {stripQuestionTextFormatting(prompt.question.text || '').slice(0, 90)}</option>)}
                 </select>
               </label>
-              <p className="mt-4 whitespace-pre-wrap text-slate-800 dark:text-slate-100"><FormattedQuestionText text={selectedPrompt.question.text} /></p>
+              <div className="mt-4 whitespace-pre-wrap text-slate-800 dark:text-slate-100"><QuestionPrompt question={{ text: selectedPrompt.question.text }} /></div>
               <PromptFigure question={selectedPrompt.question} assessmentId={selectedPrompt.test.id} />
               <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Suggested practice length: {taskType === 1 ? 'about 150 words' : 'about 250 words'}. This is guidance, not scoring. {taskType === 1 ? 'Describe the visual accurately; do not add an opinion.' : 'Answer the full essay question and support your position.'}</p>
             </div>
@@ -3801,27 +3802,30 @@ const ExamInterface = ({ test, onComplete, onAbort, onPause, resume, userId, wri
       ) : isWritingQuestion ? <ResizableSplitPane
         workspaceKey={`exam-writing-v2:${userId}:${test?.id}:${currentQuestion.id}`}
         leftLabel="Writing task and response"
-        rightLabel="Vocabulary resource"
+        rightLabel={test?.type === 'IELTS' ? 'Writing strategy' : 'Vocabulary resource'}
         className="exam-writing-workspace"
         defaultLeftPercent={50}
         minLeftPercent={35}
         maxLeftPercent={65}
         left={<div className="space-y-5">
           <div className="rounded-lg bg-slate-50 p-4 dark:bg-slate-700/50">
-            <p className="whitespace-pre-wrap text-base font-medium text-slate-800 dark:text-slate-100"><QuestionPrompt question={currentQuestion} value={currentValue} onChange={updateAnswer} disabled={timeExpired || isSubmitting || isRevealed} /></p>
+            <div className="whitespace-pre-wrap text-base font-medium text-slate-800 dark:text-slate-100"><QuestionPrompt question={currentQuestion} value={currentValue} onChange={updateAnswer} disabled={timeExpired || isSubmitting || isRevealed} /></div>
             <PromptFigure question={currentQuestion} assessmentId={test?.id || 'unknown'} />
           </div>
           {renderAnswerInput()}
         </div>}
         right={<aside className="space-y-4 rounded-lg bg-slate-50 p-4 dark:bg-slate-700/50">
-          <h3 className="font-semibold text-slate-800 dark:text-white">Vocabulary resource</h3>
-          {writingResourcesError && <p role="alert" className="text-sm text-red-700 dark:text-red-300">Could not load writing resources: {writingResourcesError}</p>}
-          <WritingResourceTable
-            resources={writingResources || []}
-            taskType={writingTaskType}
-            assessmentId={test?.practiceSourceTestId || test?.id}
-            questionId={currentQuestion.id}
-          />
+          {test?.type === 'IELTS' && <WritingStrategy taskType={writingTaskType} />}
+          {(test?.type !== 'IELTS' || (writingResources || []).length > 0) && <>
+            <h3 className="font-semibold text-slate-800 dark:text-white">Vocabulary resource</h3>
+            {writingResourcesError && <p role="alert" className="text-sm text-red-700 dark:text-red-300">Could not load writing resources: {writingResourcesError}</p>}
+            <WritingResourceTable
+              resources={writingResources || []}
+              taskType={writingTaskType}
+              assessmentId={test?.practiceSourceTestId || test?.id}
+              questionId={currentQuestion.id}
+            />
+          </>}
         </aside>}
       /> : <div className="space-y-5">
         <div className="rounded-lg bg-slate-50 p-4 dark:bg-slate-700/50">
