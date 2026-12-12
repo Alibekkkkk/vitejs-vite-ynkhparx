@@ -2212,13 +2212,15 @@ const TeacherDashboard = ({ user, tests, resources, resourceError, onSaveResourc
                       <h4 className="font-semibold text-slate-800 dark:text-white">{activeQuestionSection[0].toUpperCase() + activeQuestionSection.slice(1)} section material</h4>
                       {newTest.sections?.fullMock?.enabled && (
                         <div className="space-y-3 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
-                          <h3 className="font-semibold text-slate-800 dark:text-white">Full mock exam: Listening recording</h3>
-                          <p className="text-sm text-slate-600 dark:text-slate-300">Students take Listening, then Reading, then Writing in one sitting, with a short pause between sections. The whole Listening test is one recording that plays once.</p>
+                          <h3 className="font-semibold text-slate-800 dark:text-white">Full mock exam</h3>
+                          <p className="text-sm text-slate-600 dark:text-slate-300">Students take the sections in one sitting (Listening, Reading, Writing, Speaking, whichever this test has), with a short pause between them. The whole Listening test is one recording that plays once.</p>
+                          {newTest.questions.some((question: any) => question.section === 'listening') && <>
                           <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Listening recording URL (the whole test)
                             <input type="url" value={newTest.sections?.fullMock?.listeningAudioUrl || ''} onChange={event => updateFullMock({ listeningAudioUrl: event.target.value })} placeholder="Paste a direct link to a browser-playable audio file (mp3)" className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 text-slate-800 outline-none focus:ring-2 focus:ring-purple-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white" />
                           </label>
                           <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300"><input type="checkbox" checked={newTest.sections?.fullMock?.listeningAudioVerified === true} onChange={event => updateFullMock({ listeningAudioVerified: event.target.checked })} /><span>I played the whole recording through and verified it matches the Listening questions.</span></label>
                           {newTest.sections?.fullMock?.listeningAudioUrl && <audio controls preload="none" src={newTest.sections.fullMock.listeningAudioUrl} className="w-full" />}
+                          </>}
                           <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Pause between sections (minutes)
                             <input type="number" min="0" max="30" value={Math.round(Number(newTest.sections?.fullMock?.breakSeconds ?? 120) / 60)} onChange={event => updateFullMock({ breakSeconds: Math.max(0, Math.min(30, Number(event.target.value) || 0)) * 60 })} className="mt-1 w-28 rounded-lg border border-slate-300 bg-white p-2 dark:border-slate-600 dark:bg-slate-700" />
                           </label>

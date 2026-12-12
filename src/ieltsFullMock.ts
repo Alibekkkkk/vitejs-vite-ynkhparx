@@ -1,7 +1,7 @@
 // Pure helpers for the one-card IELTS full mock exam: Listening, then Reading, then Writing,
 // each with its own timer and a short skippable pause between them.
 
-export type MockSectionKey = 'listening' | 'reading' | 'writing';
+export type MockSectionKey = 'listening' | 'reading' | 'writing' | 'speaking';
 
 export type MockSection = {
   key: MockSectionKey;
@@ -29,9 +29,9 @@ export type MockState = {
 
 export const DEFAULT_BREAK_SECONDS = 120;
 export const DEFAULT_LISTENING_REVIEW_SECONDS = 120;
-const DEFAULT_DURATIONS: Record<MockSectionKey, number> = { listening: 40 * 60, reading: 60 * 60, writing: 60 * 60 };
-const TITLES: Record<MockSectionKey, string> = { listening: 'Listening', reading: 'Reading', writing: 'Writing' };
-const ORDER: MockSectionKey[] = ['listening', 'reading', 'writing'];
+const DEFAULT_DURATIONS: Record<MockSectionKey, number> = { listening: 40 * 60, reading: 60 * 60, writing: 60 * 60, speaking: 15 * 60 };
+const TITLES: Record<MockSectionKey, string> = { listening: 'Listening', reading: 'Reading', writing: 'Writing', speaking: 'Speaking' };
+const ORDER: MockSectionKey[] = ['listening', 'reading', 'writing', 'speaking'];
 
 export function isFullMock(test: any): boolean {
   return Boolean(test?.sections?.fullMock?.enabled) && getFullMockPlan(test).length > 0;

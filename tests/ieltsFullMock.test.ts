@@ -20,6 +20,12 @@ test('the plan is always Listening, Reading, Writing and skips empty sections', 
   assert.equal(getFullMockPlan({ ...mock(), questions: [{ id: 'r', section: 'reading' }] }).length, 1);
 });
 
+test('Speaking comes last and a mock can leave out Listening', () => {
+  const plan = getFullMockPlan({ questions: [{ id: 's', section: 'speaking' }, { id: 'w', section: 'writing' }, { id: 'r', section: 'reading' }], sections: { fullMock: { enabled: true } } });
+  assert.deepEqual(plan.map(section => section.key), ['reading', 'writing', 'speaking']);
+  assert.equal(plan[2].durationSeconds, 900);
+});
+
 test('only an enabled full mock with questions counts', () => {
   assert.equal(isFullMock(mock()), true);
   assert.equal(isFullMock({ ...mock(), sections: {} }), false);

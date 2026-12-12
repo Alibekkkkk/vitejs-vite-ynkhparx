@@ -22,6 +22,8 @@ type Props = {
   renderSection: (subTest: any, extras: SectionExtras) => ReactNode;
 };
 
+const itemCount = (section: { key: string; questions: unknown[] }) => `${section.questions.length} ${section.key === 'writing' ? 'tasks' : section.key === 'speaking' ? 'prompts' : 'questions'}`;
+
 const Card = ({ children }: { children: ReactNode }) => (
   <section className="mx-auto max-w-3xl space-y-5 rounded-xl border border-slate-200 bg-white p-8 text-left shadow-sm dark:border-slate-700 dark:bg-slate-800">{children}</section>
 );
@@ -187,13 +189,14 @@ export default function FullMockExam({ test, userId, onComplete, renderSection }
           {plan.map((item, index) => (
             <li key={item.key} className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
               <span className="font-semibold text-slate-800 dark:text-white">{index + 1}. {item.title}</span>
-              <span className="ml-2 text-sm text-slate-600 dark:text-slate-300">{item.questions.length} {item.key === 'writing' ? 'tasks' : 'questions'}, {item.key === 'listening' ? 'about 30 minutes of recording plus time to check your answers' : `${Math.round(item.durationSeconds / 60)} minutes`}</span>
+              <span className="ml-2 text-sm text-slate-600 dark:text-slate-300">{itemCount(item)}, {item.key === 'listening' ? 'about 30 minutes of recording plus time to check your answers' : `${Math.round(item.durationSeconds / 60)} minutes`}</span>
             </li>
           ))}
         </ol>
         <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
           <li>Between sections there is a short pause of {Math.round(breakSeconds / 60) || 0} minutes. You can start the next section early.</li>
           {plan[0].key === 'listening' && <li>The Listening recording plays once. It cannot be paused or replayed. Use headphones and set the volume before you start.</li>}
+          {plan.some(item => item.key === 'speaking') && <li>Speaking: say your answers aloud to your teacher. The website does not record you; the boxes are for short notes.</li>}
           <li>Do not close or refresh the page. If the page reloads, you rejoin the same section and the clock keeps running.</li>
         </ul>
         {listeningNeedsAudio && <p className="text-sm text-red-700 dark:text-red-300" role="alert">The Listening recording has not been added yet. Ask your teacher.</p>}
@@ -208,7 +211,7 @@ export default function FullMockExam({ test, userId, onComplete, renderSection }
       <Card>
         <p className="text-sm font-medium uppercase tracking-wide text-blue-600 dark:text-blue-400">Short pause</p>
         <h2 className="text-2xl font-bold text-slate-800 dark:text-white">{plan[state.index].title} is finished</h2>
-        <p className="text-slate-600 dark:text-slate-300">Your answers are saved. Next: <strong>{next?.title}</strong> ({next?.key === 'writing' ? `${next.questions.length} tasks` : `${next?.questions.length} questions`}, {Math.round((next?.durationSeconds || 0) / 60)} minutes). It starts automatically when the pause ends.</p>
+        <p className="text-slate-600 dark:text-slate-300">Your answers are saved. Next: <strong>{next?.title}</strong> ({next ? itemCount(next) : ''}, {Math.round((next?.durationSeconds || 0) / 60)} minutes). It starts automatically when the pause ends.</p>
         <p className="text-4xl font-bold tabular-nums text-slate-800 dark:text-white" role="timer" aria-label={`Pause time left ${clock(breakLeft)}`}>{clock(breakLeft)}</p>
         <button type="button" onClick={() => setState(previous => stateAfterBreak(previous, Date.now()))} className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white">Start {next?.title} now</button>
       </Card>
@@ -234,6 +237,8 @@ export default function FullMockExam({ test, userId, onComplete, renderSection }
         onStarted={atMs => setState(previous => ({ ...previous, audioStartedAtMs: atMs }))}
         onEnded={atMs => setState(previous => previous.listeningDeadlineMs != null ? previous : { ...previous, listeningDeadlineMs: atMs + reviewSeconds * 1000 })}
       />
-    : null;
+    : section.key === 'speaking'
+      ? <p className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-100">Speaking: say your answer aloud to your teacher. Nothing is recorded. You can type short notes in the box.</p>
+      : null;
   return <>{renderSection(subTest, { onComplete: finishSection, sectionDeadlineMs: sectionDeadlineMs(state, section), topSlot })}</>;
 }
