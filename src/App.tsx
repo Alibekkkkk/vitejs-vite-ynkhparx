@@ -3128,6 +3128,15 @@ const ReadingPracticeWorkspace = ({ test, userId, questions, answers, setCurrent
           </div>
           {passageText.trim()
             ? <div ref={passagePaneRef} onScroll={event => { passageScroll.current[String(activePassageNumber)] = event.currentTarget.scrollTop; }} className="reading-workspace__scroll rounded-lg bg-white p-5 dark:bg-slate-800">
+                {(() => {
+                  const figure = (test?.sections?.reading?.passages || []).find((item: any) => Number(item.passageNumber) === activePassageNumber);
+                  return typeof figure?.imageUrl === 'string' && figure.imageUrl.startsWith('https://') ? (
+                    <figure className="mb-4">
+                      <a href={figure.imageUrl} target="_blank" rel="noreferrer" title="Open the picture full size"><img src={figure.imageUrl} alt={figure.imageAlt || 'Passage illustration'} className="mx-auto max-h-96 w-auto max-w-full rounded-lg border border-slate-200 bg-white dark:border-slate-700" /></a>
+                      {figure.imageCaption && <figcaption className="mt-1 text-center text-xs text-slate-500 dark:text-slate-400">{figure.imageCaption}</figcaption>}
+                    </figure>
+                  ) : null;
+                })()}
                 <ReadingAnnotations
                   key={`${userId}:${test?.id || 'reading'}:${activePassageNumber}`}
                   text={passageText}
